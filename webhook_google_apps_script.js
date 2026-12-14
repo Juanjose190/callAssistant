@@ -115,60 +115,62 @@ function doPost(e) {
 
 function sendWhatsApp(telefono, nombre, idioma, sede, resumen) {
   var props = PropertiesService.getScriptProperties();
-  var sid = props.getProperty("TWILIO_SID");
-  var token = props.getProperty("TWILIO_TOKEN");
-  var fromNumber = props.getProperty("TWILIO_WHATSAPP_FROM") || "+17372508034";
+  var accessToken = props.getProperty("META_WA_TOKEN");
+  var phoneNumberId = props.getProperty("META_WA_PHONE_ID") || "1421571531050651";
 
-  if (!sid || !token) return;
+  if (!accessToken) return;
 
   var to = telefono.replace(/[\s\-]/g, "");
   if (to.indexOf("+") !== 0) {
     to = "+57" + to;
   }
+  to = to.replace("+", "");
 
-  var saludo = nombre ? ("Hola " + nombre + "!") : "Hola!";
-  var msg = saludo + " Gracias por comunicarte con Cambridge Academy of Languages.\n\n";
+  var url = "https://graph.facebook.com/v25.0/" + phoneNumberId + "/messages";
 
-  if (resumen) {
-    msg += "Resumen de tu consulta:\n" + resumen + "\n\n";
-  }
+  var nombreDisplay = (nombre || "").trim() || "estimado cliente";
+  var idiomaDisplay = (idioma || "").trim() || "idiomas";
 
-  if (idioma) {
-    msg += "Idioma de interés: " + idioma + "\n";
-  }
-  if (sede) {
-    msg += "Sede: " + sede + "\n";
-  }
-
-  msg += "\nUn asesor se pondrá en contacto contigo pronto. Si tienes más preguntas, responde a este mensaje.\n";
-  msg += "\nCambridge Academy of Languages - Pasto";
-
-  var url = "https://api.twilio.com/2010-04-01/Accounts/" + sid + "/Messages.json";
+  var payload = {
+    messaging_product: "whatsapp",
+    to: to,
+    type: "template",
+    template: {
+      name: "seguimiento_consulta",
+      language: { code: "es" },
+      components: [
+        {
+          type: "body",
+          parameters: [
+            { type: "text", text: " " + nombreDisplay },
+            { type: "text", text: " " + idiomaDisplay }
+          ]
+        }
+      ]
+    }
+  };
 
   var options = {
     method: "post",
+    contentType: "application/json",
     headers: {
-      "Authorization": "Basic " + Utilities.base64Encode(sid + ":" + token)
+      "Authorization": "Bearer " + accessToken
     },
-    payload: {
-      "From": "whatsapp:" + fromNumber,
-      "To": "whatsapp:" + to,
-      "Body": msg
-    },
+    payload: JSON.stringify(payload),
     muteHttpExceptions: true
   };
 
-  UrlFetchApp.fetch(url, options);
+  var response = UrlFetchApp.fetch(url, options);
+  Logger.log("WhatsApp response: " + response.getContentText());
 }
 
-function setupTwilio(accountSid, authToken, whatsappFrom) {
+function setupMeta(accessToken, phoneNumberId) {
   var props = PropertiesService.getScriptProperties();
-  props.setProperty("TWILIO_SID", accountSid);
-  props.setProperty("TWILIO_TOKEN", authToken);
-  if (whatsappFrom) {
-    props.setProperty("TWILIO_WHATSAPP_FROM", whatsappFrom);
+  props.setProperty("META_WA_TOKEN", accessToken);
+  if (phoneNumberId) {
+    props.setProperty("META_WA_PHONE_ID", phoneNumberId);
   }
-  return "Twilio configurado correctamente";
+  return "Meta WhatsApp API configurado correctamente";
 }
 
 function extractData(fullTranscript, clientText, field) {
