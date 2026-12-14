@@ -98,6 +98,10 @@ function doPost(e) {
       transcript
     ]);
 
+    if (telefono) {
+      try { sendWhatsApp(telefono, nombre, idioma, sede, summary); } catch (waErr) {}
+    }
+
     return ContentService
       .createTextOutput(JSON.stringify({ status: "ok" }))
       .setMimeType(ContentService.MimeType.JSON);
@@ -107,6 +111,64 @@ function doPost(e) {
       .createTextOutput(JSON.stringify({ status: "error", message: error.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   }
+}
+
+function sendWhatsApp(telefono, nombre, idioma, sede, resumen) {
+  var props = PropertiesService.getScriptProperties();
+  var sid = props.getProperty("TWILIO_SID");
+  var token = props.getProperty("TWILIO_TOKEN");
+  var fromNumber = props.getProperty("TWILIO_WHATSAPP_FROM") || "+14155238886";
+
+  if (!sid || !token) return;
+
+  var to = telefono.replace(/[\s\-]/g, "");
+  if (to.indexOf("+") !== 0) {
+    to = "+57" + to;
+  }
+
+  var saludo = nombre ? ("Hola " + nombre + "!") : "Hola!";
+  var msg = saludo + " Gracias por comunicarte con Cambridge Academy of Languages.\n\n";
+
+  if (resumen) {
+    msg += "Resumen de tu consulta:\n" + resumen + "\n\n";
+  }
+
+  if (idioma) {
+    msg += "Idioma de interés: " + idioma + "\n";
+  }
+  if (sede) {
+    msg += "Sede: " + sede + "\n";
+  }
+
+  msg += "\nUn asesor se pondrá en contacto contigo pronto. Si tienes más preguntas, responde a este mensaje.\n";
+  msg += "\nCambridge Academy of Languages - Pasto";
+
+  var url = "https://api.twilio.com/2010-04-01/Accounts/" + sid + "/Messages.json";
+
+  var options = {
+    method: "post",
+    headers: {
+      "Authorization": "Basic " + Utilities.base64Encode(sid + ":" + token)
+    },
+    payload: {
+      "From": "whatsapp:" + fromNumber,
+      "To": "whatsapp:" + to,
+      "Body": msg
+    },
+    muteHttpExceptions: true
+  };
+
+  UrlFetchApp.fetch(url, options);
+}
+
+function setupTwilio(accountSid, authToken, whatsappFrom) {
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty("TWILIO_SID", accountSid);
+  props.setProperty("TWILIO_TOKEN", authToken);
+  if (whatsappFrom) {
+    props.setProperty("TWILIO_WHATSAPP_FROM", whatsappFrom);
+  }
+  return "Twilio configurado correctamente";
 }
 
 function extractData(fullTranscript, clientText, field) {
