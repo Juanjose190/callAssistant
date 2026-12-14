@@ -114,17 +114,17 @@ function extractData(fullTranscript, clientText, field) {
   try {
     switch (field) {
       case "nombre":
-        var namePatterns = [
-          /(?:me llamo|mi nombre es|soy)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)*)/i,
-          /Cliente:\s*(?:hola[,.]?\s*)?(?:me llamo|mi nombre es|soy)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)*)/i
-        ];
-        for (var i = 0; i < namePatterns.length; i++) {
-          var m = fullTranscript.match(namePatterns[i]);
-          if (m) { value = m[1]; break; }
-        }
-        if (!value) {
-          var simpleMatch = clientText.match(/^([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)$/m);
-          if (simpleMatch) value = simpleMatch[1];
+        var nameMatch = clientText.match(/(?:me llamo|mi nombre es|soy)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)*)/i);
+        if (nameMatch) {
+          value = nameMatch[1];
+        } else {
+          var ctxMatch = fullTranscript.match(/Cliente:\s*(?:hola[,.]?\s*)?(?:me llamo|mi nombre es|soy)\s+([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)*)/i);
+          if (ctxMatch) {
+            value = ctxMatch[1];
+          } else {
+            var simpleMatch = clientText.match(/^([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)?)$/m);
+            if (simpleMatch) value = simpleMatch[1];
+          }
         }
         break;
 
