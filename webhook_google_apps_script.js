@@ -117,7 +117,7 @@ function sendWhatsApp(telefono, nombre, idioma, sede, resumen) {
   var props = PropertiesService.getScriptProperties();
   var sid = props.getProperty("TWILIO_SID");
   var token = props.getProperty("TWILIO_TOKEN");
-  var fromNumber = props.getProperty("TWILIO_WHATSAPP_FROM") || "+14155238886";
+  var fromNumber = props.getProperty("TWILIO_WHATSAPP_FROM") || "+17372508034";
 
   if (!sid || !token) return;
 
